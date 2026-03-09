@@ -1,0 +1,198 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="default">
+    <title>えいご・はつおんマスター</title>
+    <style>
+        :root {
+            --primary-color: #ff9800;
+            --secondary-color: #4caf50;
+            --accent-color: #ff5722;
+            --bg-color: #fffaf0;
+        }
+        body { 
+            font-family: 'Hiragino Kaku Gothic ProN', 'Meiryo', sans-serif; 
+            text-align: center; 
+            background-color: var(--bg-color); 
+            margin: 0; 
+            padding: env(safe-area-inset-top) 10px 20px 10px;
+            overflow-x: hidden;
+        }
+        .container { 
+            max-width: 800px; 
+            margin: 10px auto; 
+            background: white; 
+            padding: 15px; 
+            border-radius: 25px; 
+            box-shadow: 0 4px 15px rgba(0,0,0,0.1); 
+            border: 4px solid #ffeb3b; 
+        }
+        h2 { color: var(--primary-color); font-size: clamp(18px, 4vw, 24px); margin: 5px 0 15px; }
+        
+        textarea { 
+            width: 90%; 
+            height: 100px; 
+            font-size: 20px; 
+            border: 2px solid #ddd; 
+            border-radius: 15px; 
+            padding: 15px; 
+            margin-bottom: 10px; 
+            outline: none; 
+            resize: none;
+            -webkit-appearance: none;
+        }
+
+        .settings-row { 
+            display: flex; 
+            flex-wrap: wrap;
+            justify-content: center; 
+            gap: 15px;
+            margin-bottom: 15px; 
+            background: #fffde7; 
+            padding: 12px; 
+            border-radius: 15px; 
+        }
+        .setting-group { display: flex; align-items: center; gap: 8px; }
+        .setting-label { font-weight: bold; font-size: 14px; color: #666; }
+
+        .speed-btn { 
+            padding: 10px 18px; 
+            font-size: 16px; 
+            border: 2px solid #ddd; 
+            border-radius: 12px; 
+            background: white; 
+            cursor: pointer; 
+            transition: 0.2s;
+        }
+        .speed-btn.active { background-color: #ffeb3b; border-color: #fbc02d; font-weight: bold; transform: scale(1.05); }
+
+        .repeat-select { 
+            font-size: 18px; 
+            padding: 8px 12px; 
+            border-radius: 10px; 
+            border: 2px solid var(--secondary-color); 
+            cursor: pointer;
+            background: white;
+        }
+
+        .play-btn { 
+            background-color: var(--accent-color); 
+            color: white; 
+            font-size: clamp(20px, 5vw, 24px); 
+            padding: 12px 0; 
+            border: none; 
+            border-radius: 50px; 
+            cursor: pointer; 
+            box-shadow: 0 4px 0 #e64a19; 
+            width: 90%; 
+            max-width: 450px; 
+            margin-bottom: 20px; 
+            font-weight: bold;
+        }
+        .play-btn:active { box-shadow: none; transform: translateY(2px); }
+
+        .result-area { border-top: 2px dashed var(--primary-color); padding-top: 15px; min-height: 120px; }
+        .word-card { 
+            display: inline-block; 
+            background: #e1f5fe; 
+            border: 2px solid #03a9f4; 
+            border-radius: 12px; 
+            padding: 10px 18px; 
+            margin: 6px; 
+            cursor: pointer; 
+            font-size: clamp(18px, 4vw, 22px); 
+            color: #01579b; 
+            box-shadow: 0 3px 0 #b3e5fc;
+        }
+        .word-card:active { transform: translateY(2px); box-shadow: none; background: #81d4fa; }
+        
+        .footer-msg { font-size: 14px; color: #999; margin-top: 10px; }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <h2>✨ えいご・はつおんマスター ✨</h2>
+    
+    <textarea id="text-input" placeholder="ここに 英語（えいご）を 入力（にゅうりょく）してね！"></textarea>
+
+    <div class="settings-row">
+        <div class="setting-group">
+            <span class="setting-label">🏃 はやさ:</span>
+            <button class="speed-btn" id="btn-slow" onclick="setSpeed(0.6)">🐢 ゆっくり</button>
+            <button class="speed-btn active" id="btn-normal" onclick="setSpeed(1.0)">🐰 ふつう</button>
+        </div>
+        
+        <div class="setting-group">
+            <span class="setting-label">🔁 くりかえし:</span>
+            <select id="repeat" class="repeat-select">
+                <option value="1">1回</option>
+                <option value="2">2回</option>
+                <option value="3">3回</option>
+            </select>
+        </div>
+    </div>
+
+    <button class="play-btn" onclick="processText()">🔊 お手本をきく ＆ ばらす</button>
+
+    <div class="result-area" id="result-area">
+        <p class="footer-msg">ここに 単語（たんご）が ならぶよ！</p>
+    </div>
+</div>
+
+<script>
+    let currentSpeed = 1.0;
+
+    function setSpeed(speed) {
+        currentSpeed = speed;
+        document.getElementById('btn-slow').classList.remove('active');
+        document.getElementById('btn-normal').classList.remove('active');
+        if(speed < 1.0) {
+            document.getElementById('btn-slow').classList.add('active');
+        } else {
+            document.getElementById('btn-normal').classList.add('active');
+        }
+    }
+
+    function speak(text, rate) {
+        window.speechSynthesis.cancel();
+        const uttr = new SpeechSynthesisUtterance(text);
+        uttr.lang = 'en-US';
+        uttr.rate = rate;
+        window.speechSynthesis.speak(uttr);
+        return uttr;
+    }
+
+    async function processText() {
+        const fullText = document.getElementById('text-input').value;
+        const repeatCount = parseInt(document.getElementById('repeat').value);
+        const resultArea = document.getElementById('result-area');
+
+        if (!fullText.trim()) return;
+
+        for (let i = 0; i < repeatCount; i++) {
+            const uttr = speak(fullText, currentSpeed);
+            await new Promise(resolve => { uttr.onend = resolve; });
+            if (i < repeatCount - 1) await new Promise(resolve => setTimeout(resolve, 600));
+        }
+
+        resultArea.innerHTML = "<h3>👇 単語（たんご）をおして 発音（はつおん）をたしかめよう！</h3>";
+        const words = fullText.replace(/[.,!?;:]/g, "").split(/\s+/);
+        
+        words.forEach(word => {
+            if (word.length > 0) {
+                const span = document.createElement('span');
+                span.className = 'word-card';
+                span.innerText = word;
+                span.onclick = () => speak(word, currentSpeed);
+                resultArea.appendChild(span);
+            }
+        });
+    }
+</script>
+
+</body>
+</html>
